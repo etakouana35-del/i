@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Ets GOOD DAV NET | Plateforme E-learning</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6f9}
+header{background:#0a7cff;color:white;padding:20px;text-align:center}
+nav{display:flex;background:#222}
+nav button{flex:1;padding:15px;border:none;background:#222;color:white;cursor:pointer}
+nav button:hover{background:#0a7cff}
+section{display:none;padding:20px}
+section.active{display:block}
+.card{background:white;padding:15px;margin-bottom:15px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+video,iframe{width:100%;border-radius:6px}
+input,textarea,select{width:100%;padding:10px;margin:5px 0}
+button.action{background:#0a7cff;color:white;border:none;padding:10px;cursor:pointer;border-radius:5px}
+button.delete{background:#e63946;color:white;border:none;padding:6px 10px;cursor:pointer;border-radius:5px}
+.small-link{font-size:13px;margin-top:5px;display:block}
+footer{text-align:center;padding:15px;background:#222;color:white}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Ets GOOD DAV NET</h1>
+<p>Plateforme de formation en ligne</p>
+</header>
+
+<nav>
+<button onclick="showSection('public')">📚 Cours</button>
+<button onclick="showSection('admin')">⚙️ Administration</button>
+</nav>
+
+<section id="public" class="active">
+<h2>📚 Cours disponibles</h2>
+<div id="courseList"></div>
+</section>
+
+<section id="admin">
+<h2>⚙️ Gestion des cours</h2>
+
+<div class="card">
+<h3>Ajouter un cours</h3>
+<input id="title" placeholder="Titre du cours">
+<textarea id="description" placeholder="Description"></textarea>
+
+<select id="type">
+<option value="video">Cours Vidéo</option>
+<option value="text">Cours Écrit</option>
+</select>
+
+<input id="content" placeholder="Lien YouTube / MP4 ou contenu texte">
+<button class="action" onclick="addCourse()">➕ Ajouter</button>
+</div>
+
+<h3>📋 Cours existants</h3>
+<div id="adminList"></div>
+</section>
+
+<footer>
+© 2025 Ets GOOD DAV NET – Tous droits réservés
+</footer>
+
+<script>
+let courses = JSON.parse(localStorage.getItem("courses")) || [];
+
+function showSection(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function save(){
+localStorage.setItem("courses", JSON.stringify(courses));
+render();
+}
+
+function addCourse(){
+const title=titleInput.value;
+const description=descriptionInput.value;
+const type=typeSelect.value;
+const content=contentInput.value;
+
+if(!title||!content){alert("Champs obligatoires");return;}
+courses.push({title,description,type,content});
+save();
+
+titleInput.value="";
+descriptionInput.value="";
+contentInput.value="";
+}
+
+const titleInput=document.getElementById("title");
+const descriptionInput=document.getElementById("description");
+const typeSelect=document.getElementById("type");
+const contentInput=document.getElementById("content");
+
+function deleteCourse(i){
+if(confirm("Supprimer ce cours ?")){
+courses.splice(i,1);
+save();
+}
+}
+
+function getYoutubeId(url){
+let id="";
+if(url.includes("watch?v=")) id=url.split("watch?v=")[1].split("&")[0];
+else if(url.includes("youtu.be/")) id=url.split("youtu.be/")[1].split("?")[0];
+else if(url.includes("embed/")) id=url.split("embed/")[1].split("?")[0];
+return id;
+}
+
+function render(){
+courseList.innerHTML="";
+adminList.innerHTML="";
+
+courses.forEach((c,i)=>{
+let media="";
+
+if(c.type==="video"){
+if(c.content.includes("youtu")){
+const id=getYoutubeId(c.content);
+media=`
+<iframe height="315"
+src="https://www.youtube-nocookie.com/embed/${id}?rel=0"
+frameborder="0"
+allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+allowfullscreen></iframe>
+<a class="small-link" href="https://youtu.be/${id}" target="_blank">
+▶️ Ouvrir sur YouTube si la vidéo ne s'affiche pas
+</a>`;
+}else{
+media=`
+<video controls preload="metadata">
+<source src="${c.content}" type="video/mp4">
+Vidéo non supportée
+</video>`;
+}
+}
+
+const div=document.createElement("div");
+div.className="card";
+div.innerHTML=`
+<h3>${c.title}</h3>
+<p>${c.description}</p>
+${c.type==="video"?media:`<p>${c.content}</p>`}`;
+courseList.appendChild(div);
+
+const a=document.createElement("div");
+a.className="card";
+a.innerHTML=`<b>${c.title}</b><br>
+<button class="delete" onclick="deleteCourse(${i})">🗑️ Supprimer</button>`;
+adminList.appendChild(a);
+});
+}
+
+const courseList=document.getElementById("courseList");
+const adminList=document.getElementById("adminList");
+
+render();
+</script>
+
+</body>
+</html>
